@@ -21,11 +21,19 @@ export class AdminUsuarios implements OnInit {
   mostrarFormulario = signal(false);
   editandoId = signal<number | null>(null);
 
+  protected nombreRol: Record<Rol, string> = {
+    ADMIN: 'Administrador',
+    ATENCION: 'Atención (mostrador)',
+    COCINA: 'Cocina',
+    REPARTIDOR: 'Reparto',
+    CLIENTE: 'Cliente (web)',
+  };
+
   form = this.fb.nonNullable.group({
     username: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[a-zA-Z0-9._]+$/)]],
     nombre: ['', [Validators.required, Validators.maxLength(80)]],
     password: ['', [Validators.minLength(6)]],
-    rol: ['COCINA' as Rol, Validators.required],
+    rol: ['ATENCION' as Rol, Validators.required],
     activo: [true],
   });
 

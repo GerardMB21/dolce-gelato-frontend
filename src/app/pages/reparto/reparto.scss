@@ -1,0 +1,182 @@
+// Pensado para el celular: una columna, botones grandes
+.pagina {
+  width: min(100% - 2 * var(--margen), 640px);
+  padding-top: 24px;
+  padding-bottom: 48px;
+}
+
+.cabecera-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h1 {
+    font-size: clamp(1.8rem, 6vw, 2.4rem);
+  }
+}
+
+.botones-panel {
+  display: flex;
+  gap: 8px;
+
+  .sonido-activo {
+    background: var(--petroleo-claro);
+  }
+}
+
+.nota {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.alerta {
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 24px 0 10px;
+  font-size: 1.3rem;
+
+  .cuenta {
+    font-size: 0.9rem;
+    color: var(--tinta-suave);
+  }
+}
+
+.vacio {
+  color: var(--tinta-suave);
+}
+
+.efectivo {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+  border-radius: var(--radio-m);
+  background: #fff4d6;
+
+  span {
+    font-size: 0.9rem;
+  }
+
+  strong {
+    font-size: 2rem;
+  }
+
+  small {
+    color: var(--tinta-suave);
+  }
+
+  &.vacio-efectivo {
+    background: var(--blanco);
+    box-shadow: var(--sombra);
+  }
+}
+
+.entrega {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: var(--radio-m);
+  background: var(--blanco);
+  box-shadow: var(--sombra);
+
+  &.camino {
+    border-left: 6px solid var(--mostaza);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .codigo {
+    font-size: 1.2rem;
+    letter-spacing: 0.04em;
+  }
+
+  .hora {
+    color: var(--tinta-suave);
+    font-size: 0.9rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .cobro {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fde2e1;
+    font-weight: 800;
+    font-size: 1.05rem;
+
+    &.pagado {
+      background: #e3f4e6;
+      color: #1f6b33;
+    }
+  }
+
+  .vuelto {
+    font-weight: 700;
+  }
+
+  .cliente {
+    font-weight: 700;
+  }
+
+  .referencia {
+    color: var(--tinta-suave);
+  }
+
+  .items {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.92rem;
+  }
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.acciones {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+
+  .grande {
+    width: 100%;
+    min-height: 52px;
+    font-size: 1.1rem;
+  }
+}
+
+.no-entregado {
+  border: 0;
+  background: none;
+  color: #a33;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.proximos {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--tinta-suave);
+}
+
+.vuelto-llevar {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff4d6;
+}

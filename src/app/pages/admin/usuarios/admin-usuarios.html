@@ -31,7 +31,9 @@
     <div class="campo">
       <label for="rol">Rol</label>
       <select id="rol" formControlName="rol">
-        <option value="COCINA">Cocina / caja</option>
+        <option value="ATENCION">Atención (mostrador, una cuenta por turno)</option>
+        <option value="COCINA">Cocina (cocinero)</option>
+        <option value="REPARTIDOR">Reparto (motorizado)</option>
         <option value="ADMIN">Administrador</option>
         <option value="CLIENTE">Cliente (web)</option>
       </select>
@@ -58,7 +60,7 @@
           <tr>
             <td><strong>{{ u.username }}</strong></td>
             <td>{{ u.nombre }}</td>
-            <td>{{ u.rol === 'ADMIN' ? 'Administrador' : u.rol === 'COCINA' ? 'Cocina / caja' : 'Cliente (web)' }}</td>
+            <td>{{ nombreRol[u.rol] }}</td>
             <td><span class="etiqueta" [class.apagada]="!u.activo">{{ u.activo ? 'Activo' : 'Bloqueado' }}</span></td>
             <td>
               <div class="acciones-tabla">

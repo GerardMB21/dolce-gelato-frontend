@@ -186,3 +186,9 @@
     }
   }
 }
+
+// Tiempos de atención: tres cifras en una fila dentro del bloque
+.cifras.compactas {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin-bottom: 0;
+}

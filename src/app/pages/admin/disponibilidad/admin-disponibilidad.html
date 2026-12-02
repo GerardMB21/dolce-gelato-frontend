@@ -1,6 +1,8 @@
+<!-- Fuera del panel de admin (atención) se ve como página propia y sin agregar ni eliminar -->
+<div [class.contenedor]="!auth.esAdmin()" [style.padding-top.px]="auth.esAdmin() ? 0 : 32">
 <div class="encabezado">
   <div>
-    <h2>Sabores y toppings</h2>
+    <h2>Agotados</h2>
     <p class="secundario-texto">Lo que marques como agotado deja de aparecer al armar un pedido. Ahora hay {{ agotados() }} agotado{{ agotados() === 1 ? '' : 's' }}.</p>
   </div>
   <button type="button" class="boton secundario" (click)="cargar()">Recargar</button>
@@ -18,10 +20,13 @@
             [attr.aria-label]="(s.disponible ? 'Marcar agotado: ' : 'Marcar disponible: ') + s.nombre" (click)="alternarSabor(s)"></button>
           <span class="nombre">{{ s.nombre }}</span>
           <span class="estado">{{ s.disponible ? 'Disponible' : 'Agotado' }}</span>
-          <button type="button" class="quitar" (click)="eliminarSabor(s)" [attr.aria-label]="'Eliminar ' + s.nombre">Eliminar</button>
+          @if (auth.esAdmin()) {
+            <button type="button" class="quitar" (click)="eliminarSabor(s)" [attr.aria-label]="'Eliminar ' + s.nombre">Eliminar</button>
+          }
         </li>
       }
     </ul>
+    @if (auth.esAdmin()) {
     <form class="agregar" [formGroup]="formSabor" (ngSubmit)="registrarSabor()" novalidate>
       <div class="campo">
         <label for="nuevo-sabor">Nuevo sabor</label>
@@ -29,6 +34,7 @@
       </div>
       <button type="submit" class="boton">Agregar</button>
     </form>
+    }
   </section>
 
   <section class="bloque">
@@ -42,11 +48,14 @@
               [attr.aria-label]="(t.disponible ? 'Marcar agotado: ' : 'Marcar disponible: ') + t.nombre" (click)="alternarTopping(t)"></button>
             <span class="nombre">{{ t.nombre }} <small>extra {{ t.precioExtra | soles }}</small></span>
             <span class="estado">{{ t.disponible ? 'Disponible' : 'Agotado' }}</span>
-            <button type="button" class="quitar" (click)="eliminarTopping(t)" [attr.aria-label]="'Eliminar ' + t.nombre">Eliminar</button>
+            @if (auth.esAdmin()) {
+              <button type="button" class="quitar" (click)="eliminarTopping(t)" [attr.aria-label]="'Eliminar ' + t.nombre">Eliminar</button>
+            }
           </li>
         }
       </ul>
     }
+    @if (auth.esAdmin()) {
     <form class="agregar" [formGroup]="formTopping" (ngSubmit)="registrarTopping()" novalidate>
       <div class="campo">
         <label for="nuevo-topping">Nuevo topping</label>
@@ -61,5 +70,30 @@
       </div>
       <button type="submit" class="boton">Agregar</button>
     </form>
+    }
   </section>
+</div>
+
+<section class="bloque opciones-bloque">
+  <h3>Opciones de los productos</h3>
+  <p class="secundario-texto">Frutas, salsas, sabores de alitas… Se agotan en todos los productos que las usan a la vez.</p>
+  <div class="grupos">
+    @for (g of ingredientes(); track g.grupo) {
+      <div>
+        <h4>{{ g.grupo }}</h4>
+        <ul class="lista">
+          @for (i of g.lista; track i.nombre) {
+            <li [class.agotado]="!i.disponible">
+              <button type="button" class="interruptor" role="switch" [attr.aria-checked]="i.disponible"
+                [attr.aria-label]="(i.disponible ? 'Marcar agotado: ' : 'Marcar disponible: ') + g.grupo + ' ' + i.nombre"
+                (click)="alternarIngrediente(i)"></button>
+              <span class="nombre">{{ i.nombre }} <small>en {{ i.productos }} producto{{ i.productos === 1 ? '' : 's' }}</small></span>
+              <span class="estado">{{ i.disponible ? 'Disponible' : 'Agotado' }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</section>
 </div>

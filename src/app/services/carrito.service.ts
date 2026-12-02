@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, effect, inject, signal } from '@angular/core';
 import { ItemPedidoRequest } from '../models/pedido';
 import { Opcion } from '../models/opcion';
 import { Producto } from '../models/producto';
@@ -23,9 +23,14 @@ export interface ItemCarrito {
 const CLAVE_ALMACEN = 'dolce-gelato-carrito';
 const MAX_CANTIDAD = 20;
 
+// Dónde se guarda el carrito. La venta en mostrador usa otra clave para no mezclarse con el carrito de la web
+export const CLAVE_CARRITO = new InjectionToken<string>('CLAVE_CARRITO');
+
 // Carrito del cliente. Se guarda en el navegador para no perderlo al recargar.
+// La venta en mostrador crea su propia instancia (providers del componente) con otra clave
 @Injectable({ providedIn: 'root' })
 export class CarritoService {
+  private readonly clave = inject(CLAVE_CARRITO, { optional: true }) ?? CLAVE_ALMACEN;
   readonly items = signal<ItemCarrito[]>(this.leer());
 
   readonly cantidad = computed(() => this.items().reduce((suma, item) => suma + item.cantidad, 0));
@@ -74,7 +79,7 @@ export class CarritoService {
 
   private leer(): ItemCarrito[] {
     try {
-      const guardado = localStorage.getItem(CLAVE_ALMACEN);
+      const guardado = localStorage.getItem(this.clave);
       return guardado ? (JSON.parse(guardado) as ItemCarrito[]) : [];
     } catch {
       return [];
@@ -83,7 +88,7 @@ export class CarritoService {
 
   private guardar(items: ItemCarrito[]): void {
     try {
-      localStorage.setItem(CLAVE_ALMACEN, JSON.stringify(items));
+      localStorage.setItem(this.clave, JSON.stringify(items));
     } catch {
       // Si el navegador no permite guardar, el carrito igual funciona mientras la página esté abierta
     }

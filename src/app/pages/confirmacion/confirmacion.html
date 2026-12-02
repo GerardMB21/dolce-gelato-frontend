@@ -61,13 +61,17 @@
       </p>
 
       <div class="pago">
-        <h2>¿Cómo pagas?</h2>
-        <p>
-          Pagas al {{ p.tipoEntrega === 'DELIVERY' ? 'recibir' : 'recoger' }}:
-          {{ p.tipoEntrega === 'DELIVERY' ? 'efectivo, Yape o Plin (la tarjeta es solo en tienda).' : 'efectivo, Yape, Plin o tarjeta.' }}
-        </p>
-        <p class="yape">Yape o Plin al <strong>{{ negocio.yapePlin }}</strong></p>
-        <p>Si pagas con Yape o Plin, pon tu código <strong>{{ p.codigoSeguimiento }}</strong> en el mensaje y muestra la captura al {{ p.tipoEntrega === 'DELIVERY' ? 'repartidor' : 'recoger' }}.</p>
+        <h2>{{ p.pagoEnLinea ? 'Pago' : '¿Cómo pagas?' }}</h2>
+        @if (p.pagoEnLinea) {
+          <p><strong>Pagado con Yape</strong> (operación {{ p.referenciaPago }}). No tienes que pagar nada al {{ p.tipoEntrega === 'DELIVERY' ? 'recibir' : 'recoger' }}.</p>
+        } @else if (p.tipoEntrega === 'DELIVERY') {
+          <p>Pagas en <strong>efectivo</strong> al recibir: {{ p.total | soles }}.</p>
+          @if (p.vuelto) {
+            <p>Pagas con {{ p.pagaCon | soles }}: el repartidor lleva tu vuelto de {{ p.vuelto | soles }}.</p>
+          }
+        } @else {
+          <p>Pagas en caja al recoger: efectivo, Yape, Plin o tarjeta.</p>
+        }
       </div>
 
       <div class="acciones">

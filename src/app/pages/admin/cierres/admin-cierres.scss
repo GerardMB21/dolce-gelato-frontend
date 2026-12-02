@@ -1,0 +1,19 @@
+.rango {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.falta {
+  color: var(--fresa);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.pendiente td {
+  background: var(--fresa-claro);
+}

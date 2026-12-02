@@ -16,5 +16,6 @@ export class Admin {
     { ruta: 'zonas', texto: 'Zonas de delivery' },
     { ruta: 'usuarios', texto: 'Usuarios' },
     { ruta: 'reportes', texto: 'Reportes' },
+    { ruta: 'cierres', texto: 'Cierres de turno' },
   ];
 }

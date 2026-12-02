@@ -2,7 +2,9 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../shared/config';
-import { EstadoPedido, MetodoPago, Pagina, Pedido, PedidoRequest, ReporteVentas, Seguimiento } from '../models/pedido';
+import {
+  Cotizacion, EstadoPedido, MetodoPago, Pagina, Pedido, PedidoRequest, ReporteVentas, Seguimiento, VentaLocalRequest,
+} from '../models/pedido';
 
 const CLAVE_ULTIMO = 'dolce-gelato-ultimo-pedido';
 
@@ -28,12 +30,32 @@ export class PedidoService {
     );
   }
 
+  // Público: total calculado por el backend antes de confirmar
+  cotizar(pedido: PedidoRequest): Observable<Cotizacion> {
+    return this.http.post<Cotizacion>(`${this.apiUrl}/cotizar`, pedido);
+  }
+
+  // Atención: venta en el mostrador
+  venderEnLocal(venta: VentaLocalRequest): Observable<Pedido> {
+    return this.http.post<Pedido>(`${this.apiUrl}/local`, venta);
+  }
+
+  // Cocina: pedidos con algo de la línea Burger por preparar
+  listarCocina(): Observable<Pedido[]> {
+    return this.http.get<Pedido[]>(`${this.apiUrl}/cocina`);
+  }
+
+  // Cocina (o atención): la cocina terminó su parte
+  marcarCocinaLista(id: number): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.apiUrl}/${id}/cocina-lista`, null);
+  }
+
   // Público: consulta con el código
   seguimiento(codigo: string): Observable<Seguimiento> {
     return this.http.get<Seguimiento>(`${this.apiUrl}/seguimiento/${encodeURIComponent(codigo.trim())}`);
   }
 
-  // Cocina: sin estado devuelve los pedidos en curso
+  // Atención: sin estado devuelve los pedidos en curso
   listar(estado?: EstadoPedido): Observable<Pedido[]> {
     const params: Record<string, string> = estado ? { estado } : {};
     return this.http.get<Pedido[]>(this.apiUrl, { params });
@@ -64,8 +86,36 @@ export class PedidoService {
     return this.http.patch<Pedido>(`${this.apiUrl}/${id}/estado`, { estado, motivo: motivo ?? null });
   }
 
-  registrarPago(id: number, metodoPago: MetodoPago): Observable<Pedido> {
-    return this.http.patch<Pedido>(`${this.apiUrl}/${id}/pago`, { metodoPago });
+  // ===== Entrega y pago: el pago va dentro de la entrega =====
+
+  // Repartidor (o atención): deliveries por preparar, listos para salir y en camino
+  listarReparto(): Observable<Pedido[]> {
+    return this.http.get<Pedido[]>(`${this.apiUrl}/reparto`);
+  }
+
+  // Efectivo que el repartidor cobró y todavía no entrega a atención
+  listarPorRendir(): Observable<Pedido[]> {
+    return this.http.get<Pedido[]>(`${this.apiUrl}/por-rendir`);
+  }
+
+  // Repartidor: "Salí"
+  salir(id: number): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.apiUrl}/${id}/salida`, null);
+  }
+
+  // Recojo: "Cobrar y entregar" con el método. Delivery o ya pagado: sin método
+  entregar(id: number, metodoPago: MetodoPago | null = null, pagaCon: number | null = null): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.apiUrl}/${id}/entregar`, metodoPago ? { metodoPago, pagaCon } : null);
+  }
+
+  // Repartidor: "No se pudo entregar"
+  noEntregado(id: number, motivo: string): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.apiUrl}/${id}/no-entregado`, { motivo });
+  }
+
+  // Atención: "Recibí" el efectivo del repartidor
+  recibirEfectivo(id: number): Observable<Pedido> {
+    return this.http.patch<Pedido>(`${this.apiUrl}/${id}/recibir-efectivo`, null);
   }
 
   private leerUltimo(): Pedido | null {

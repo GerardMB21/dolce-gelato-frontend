@@ -8,7 +8,7 @@ import { Login } from './pages/login/login';
 import { Registro } from './pages/registro/registro';
 
 // Las páginas del cliente se cargan de inmediato.
-// Las internas (cocina, admin) y "Mis pedidos" se cargan solo cuando se entra (lazy loading):
+// Las internas (atención, cocina, admin) y "Mis pedidos" se cargan solo cuando se entra (lazy loading):
 // así la web pública abre más rápido.
 export const routes: Routes = [
   // Público (cliente)
@@ -28,12 +28,47 @@ export const routes: Routes = [
     title: 'Mis pedidos · Dolce Gelato',
   },
 
-  // Interno: cocina y caja
+  // Interno: atención (mostrador). Una cuenta por turno; el admin también puede entrar
+  {
+    path: 'atencion',
+    loadComponent: () => import('./pages/atencion/atencion').then((m) => m.Atencion),
+    canActivate: [rolGuard(['ATENCION', 'ADMIN'])],
+    title: 'Atención · Dolce Gelato',
+  },
+  {
+    path: 'atencion/venta',
+    loadComponent: () => import('./pages/venta-local/venta-local').then((m) => m.VentaLocal),
+    canActivate: [rolGuard(['ATENCION', 'ADMIN'])],
+    title: 'Venta en mostrador · Dolce Gelato',
+  },
+  {
+    path: 'atencion/cierre',
+    loadComponent: () => import('./pages/cierre-turno/cierre-turno').then((m) => m.CierreTurnoPagina),
+    canActivate: [rolGuard(['ATENCION', 'ADMIN'])],
+    title: 'Cerrar turno · Dolce Gelato',
+  },
+
+  {
+    path: 'atencion/agotados',
+    loadComponent: () => import('./pages/admin/disponibilidad/admin-disponibilidad').then((m) => m.AdminDisponibilidad),
+    canActivate: [rolGuard(['ATENCION', 'COCINA', 'ADMIN'])],
+    title: 'Agotados · Dolce Gelato',
+  },
+
+  // Interno: cocina (el cocinero de la línea Burger, desde su tablet). Solo ella marca lo que terminó
   {
     path: 'cocina',
     loadComponent: () => import('./pages/cocina/cocina').then((m) => m.Cocina),
     canActivate: [rolGuard(['COCINA', 'ADMIN'])],
     title: 'Cocina · Dolce Gelato',
+  },
+
+  // Interno: reparto (el motorizado, desde su celular). Atención y admin también pueden verla
+  {
+    path: 'reparto',
+    loadComponent: () => import('./pages/reparto/reparto').then((m) => m.Reparto),
+    canActivate: [rolGuard(['REPARTIDOR', 'ATENCION', 'ADMIN'])],
+    title: 'Reparto · Dolce Gelato',
   },
 
   // Interno: administrador
@@ -77,6 +112,11 @@ export const routes: Routes = [
         path: 'usuarios',
         loadComponent: () => import('./pages/admin/usuarios/admin-usuarios').then((m) => m.AdminUsuarios),
         title: 'Usuarios · Admin',
+      },
+      {
+        path: 'cierres',
+        loadComponent: () => import('./pages/admin/cierres/admin-cierres').then((m) => m.AdminCierres),
+        title: 'Cierres de turno · Admin',
       },
       {
         path: 'reportes',

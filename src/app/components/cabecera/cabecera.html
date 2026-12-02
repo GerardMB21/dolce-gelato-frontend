@@ -5,13 +5,32 @@
     </a>
 
     @if (auth.esPersonal()) {
-      <!-- Menú interno (admin y cocina) -->
+      <!-- Menú interno: cada rol ve lo suyo -->
       <nav class="menu" aria-label="Interno">
-        <a routerLink="/cocina" routerLinkActive="activo">Cocina</a>
-        @if (auth.esAdmin()) {
-          <a routerLink="/admin" routerLinkActive="activo">Administración</a>
+        @if (auth.esRepartidor()) {
+          <a routerLink="/reparto" routerLinkActive="activo">Reparto</a>
+        } @else {
+          @if (!auth.esCocina()) {
+            <a routerLink="/atencion" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Pedidos</a>
+            <a routerLink="/atencion/venta" routerLinkActive="activo">Mostrador</a>
+          }
+          @if (auth.esCocina() || auth.esAdmin()) {
+            <a routerLink="/cocina" routerLinkActive="activo">Cocina</a>
+          }
+          @if (!auth.esCocina()) {
+            <a routerLink="/reparto" routerLinkActive="activo">Reparto</a>
+          }
+          <a routerLink="/atencion/agotados" routerLinkActive="activo">Agotados</a>
+          @if (!auth.esCocina()) {
+            <a routerLink="/atencion/cierre" routerLinkActive="activo">Cierre</a>
+          }
+          @if (auth.esAdmin()) {
+            <a routerLink="/admin" routerLinkActive="activo">Administración</a>
+          }
+          @if (!auth.esCocina()) {
+            <a routerLink="/">Ver la web</a>
+          }
         }
-        <a routerLink="/">Ver la web</a>
       </nav>
       <div class="usuario">
         <span class="nombre" title="Usuario con sesión iniciada">

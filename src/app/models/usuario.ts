@@ -1,5 +1,6 @@
-// ADMIN y COCINA: personal del local. CLIENTE: se registra desde la web
-export type Rol = 'ADMIN' | 'COCINA' | 'CLIENTE';
+// Personal del local: ADMIN (el dueño), ATENCION (mostrador, una cuenta por turno), COCINA (el cocinero)
+// y REPARTIDOR (el motorizado). CLIENTE: se registra desde la web
+export type Rol = 'ADMIN' | 'ATENCION' | 'COCINA' | 'REPARTIDOR' | 'CLIENTE';
 
 export interface Usuario {
   id: number;

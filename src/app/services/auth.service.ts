@@ -7,7 +7,7 @@ import { LoginRequest, LoginResponse, RegistroRequest, Rol } from '../models/usu
 
 const CLAVE_SESION = 'dolce-gelato-sesion';
 
-// Sesión del personal (admin y cocina) y de los clientes. El token se envía en cada petición con el interceptor.
+// Sesión del personal (admin, atención y cocina) y de los clientes. El token se envía en cada petición con el interceptor.
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
@@ -19,7 +19,10 @@ export class AuthService {
   readonly rol = computed<Rol | null>(() => this.sesion()?.rol ?? null);
   readonly esAdmin = computed(() => this.rol() === 'ADMIN');
   readonly esCliente = computed(() => this.rol() === 'CLIENTE');
-  readonly esPersonal = computed(() => this.rol() === 'ADMIN' || this.rol() === 'COCINA');
+  readonly esAtencion = computed(() => this.rol() === 'ATENCION');
+  readonly esCocina = computed(() => this.rol() === 'COCINA');
+  readonly esRepartidor = computed(() => this.rol() === 'REPARTIDOR');
+  readonly esPersonal = computed(() => this.rol() !== null && this.rol() !== 'CLIENTE');
 
   login(datos: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, datos).pipe(tap((r) => this.guardar(r)));
@@ -41,7 +44,13 @@ export class AuthService {
 
   // A dónde ir después de ingresar, según el rol
   inicioSegunRol(rol: Rol): string {
-    return rol === 'ADMIN' ? '/admin' : rol === 'COCINA' ? '/cocina' : '/';
+    switch (rol) {
+      case 'ADMIN': return '/admin';
+      case 'ATENCION': return '/atencion';
+      case 'COCINA': return '/cocina';
+      case 'REPARTIDOR': return '/reparto';
+      default: return '/';
+    }
   }
 
   token(): string | null {

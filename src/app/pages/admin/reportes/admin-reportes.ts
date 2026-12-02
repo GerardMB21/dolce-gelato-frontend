@@ -127,6 +127,16 @@ export class AdminReportes implements OnInit {
     return `${(cantidad / this.maximoVendido()) * 100}%`;
   }
 
+  maximoHora = computed(() => Math.max(1, ...(this.reporte()?.porHora ?? []).map((h) => h.pedidos)));
+
+  anchoHora(pedidos: number): string {
+    return `${(pedidos / this.maximoHora()) * 100}%`;
+  }
+
+  minutos(valor: number | null): string {
+    return valor === null ? 'Sin datos' : `${valor} min`;
+  }
+
   anchoDia(monto: number): string {
     return `${(Number(monto) / this.maximoDia()) * 100}%`;
   }

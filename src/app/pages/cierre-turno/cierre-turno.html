@@ -1,0 +1,90 @@
+<div class="contenedor pagina">
+  <div class="cabecera-panel">
+    <div>
+      <h1>Cerrar turno</h1>
+      <p class="nota">Cuenta la caja y compárala con lo que se cobró en este turno. Los pagos con Yape desde la web no entran: llegan directo a la cuenta del negocio.</p>
+    </div>
+    <a class="boton secundario" routerLink="/atencion">Volver a pedidos</a>
+  </div>
+
+  @if (error()) {
+    <p class="alerta" role="alert">{{ error() }}</p>
+  }
+
+  @if (cierre(); as c) {
+    <section class="tarjeta" aria-label="Turno cerrado">
+      <h2>Turno cerrado</h2>
+      <p>{{ c.nombreUsuario }} · del {{ fechaDe(c.desde) }} {{ horaDe(c.desde) }} al {{ fechaDe(c.cerradoEn) }} {{ horaDe(c.cerradoEn) }} · {{ c.pedidos }} cobros</p>
+      <p class="resultado" [class.falta]="c.diferencia < 0" [class.sobra]="c.diferencia > 0">
+        @if (c.diferencia === 0) { La caja cuadra. } @else if (c.diferencia < 0) { Faltan {{ -c.diferencia | soles }}. } @else { Sobran {{ c.diferencia | soles }}. }
+      </p>
+      <p class="nota">El siguiente turno empieza de cero. Ya puedes cerrar sesión.</p>
+    </section>
+  } @else if (resumen(); as r) {
+    <section class="tarjeta" aria-label="Resumen del turno">
+      <h2>{{ r.cuenta }}</h2>
+      @if (r.pedidos === 0) {
+        <p>No hay cobros pendientes de cierre en esta cuenta.</p>
+      } @else {
+        <p class="nota">{{ r.pedidos }} cobros desde las {{ horaDe(r.desde) }} del {{ fechaDe(r.desde) }}.</p>
+
+        <table class="cuadre">
+          <thead>
+            <tr><th scope="col">Medio</th><th scope="col">Según el sistema</th><th scope="col">Contado</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Efectivo (caja)</th>
+              <td>{{ r.esperadoEfectivo | soles }}</td>
+              <td><input type="number" min="0" step="0.10" aria-label="Efectivo contado" [ngModel]="efectivo()" (ngModelChange)="efectivo.set($event)" /></td>
+            </tr>
+            <tr>
+              <th scope="row">Yape y Plin (celular del negocio)</th>
+              <td>{{ r.esperadoYapePlin | soles }}</td>
+              <td><input type="number" min="0" step="0.10" aria-label="Yape y Plin recibido" [ngModel]="yapePlin()" (ngModelChange)="yapePlin.set($event)" /></td>
+            </tr>
+            <tr>
+              <th scope="row">Tarjeta (cierre del POS)</th>
+              <td>{{ r.esperadoTarjeta | soles }}</td>
+              <td><input type="number" min="0" step="0.10" aria-label="Tarjeta según el POS" [ngModel]="tarjeta()" (ngModelChange)="tarjeta.set($event)" /></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td>{{ r.totalEsperado | soles }}</td>
+              <td [class.falta]="completo() && diferencia() < 0" [class.sobra]="completo() && diferencia() > 0">
+                @if (completo()) {
+                  @if (diferencia() === 0) { Cuadra } @else if (diferencia() < 0) { Faltan {{ -diferencia() | soles }} } @else { Sobran {{ diferencia() | soles }} }
+                }
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="campo">
+          <label for="observacion">Observación (si no cuadra, explica por qué)</label>
+          <textarea id="observacion" rows="2" maxlength="200" [ngModel]="observacion()" (ngModelChange)="observacion.set($event)"></textarea>
+        </div>
+
+        <button type="button" class="boton" [disabled]="enviando()" (click)="cerrar()">
+          {{ enviando() ? 'Cerrando…' : 'Cerrar turno' }}
+        </button>
+      }
+    </section>
+
+    @if (r.porRendir.length > 0) {
+      <section class="tarjeta por-rendir" aria-label="Deliveries por rendir">
+        <h2>Efectivo que aún tiene el repartidor</h2>
+        <p class="nota">No entra en este cierre. Cuando lo traiga, pulsa «Recibí» en Pedidos y entra a la caja de quien lo reciba (este turno o el siguiente).</p>
+        <ul>
+          @for (p of r.porRendir; track p.id) {
+            <li><strong>{{ p.codigoSeguimiento }}</strong> · {{ p.nombreCliente }} · {{ p.total | soles }} en efectivo @if (p.repartidorNombre) { · {{ p.repartidorNombre }} }</li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (cargando()) {
+    <p class="nota">Cargando…</p>
+  }
+</div>

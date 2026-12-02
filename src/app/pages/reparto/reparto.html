@@ -1,0 +1,102 @@
+<div class="contenedor pagina">
+  <div class="cabecera-panel">
+    <div>
+      <h1>Reparto</h1>
+      <p class="nota">@if (actualizado()) { Actualizado a las {{ actualizado() }}. } Se actualiza solo.</p>
+    </div>
+    <div class="botones-panel">
+      <button type="button" class="boton secundario" [class.sonido-activo]="sonido.activo()" (click)="sonido.alternar()"
+        [attr.aria-pressed]="sonido.activo()">
+        {{ sonido.activo() ? '🔔 Sonido' : '🔕 Sonido' }}
+      </button>
+      <button type="button" class="boton secundario" (click)="cargar()" [disabled]="cargando()">
+        {{ cargando() ? 'Cargando…' : 'Recargar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="alerta" role="alert">{{ error() }}</p>
+  }
+
+  <!-- Efectivo que lleva encima: se entrega en caja al volver -->
+  <section class="efectivo" [class.vacio-efectivo]="porEntregarEnCaja().length === 0" aria-label="Efectivo que llevas">
+    <span>Efectivo que llevas</span>
+    <strong>{{ efectivoEncima() | soles }}</strong>
+    <small>
+      @if (porEntregarEnCaja().length) {
+        {{ porEntregarEnCaja().length }} pedido(s). Entrégalo en caja al volver.
+      } @else {
+        Nada por entregar en caja.
+      }
+    </small>
+  </section>
+
+  <h2>Para salir <span class="cuenta">{{ listos().length }}</span></h2>
+  @if (vueltoALlevar() > 0) {
+    <p class="vuelto-llevar">Pide en caja <strong>{{ vueltoALlevar() | soles }}</strong> de sencillo para los vueltos antes de salir.</p>
+  }
+  @for (p of listos(); track p.id) {
+    <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: p }" />
+  } @empty {
+    <p class="vacio">No hay pedidos listos.</p>
+  }
+
+  <h2>En camino <span class="cuenta">{{ enCamino().length }}</span></h2>
+  @for (p of enCamino(); track p.id) {
+    <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: p }" />
+  } @empty {
+    <p class="vacio">Nada en camino.</p>
+  }
+
+  @if (preparandose().length) {
+    <h2>Preparándose <span class="cuenta">{{ preparandose().length }}</span></h2>
+    <ul class="proximos">
+      @for (p of preparandose(); track p.id) {
+        <li><strong>{{ p.codigoSeguimiento }}</strong> · {{ p.zona?.nombre }}
+          @if (p.horaEstimada) { · sale aprox. {{ horaCorta(p.horaEstimada) }} }</li>
+      }
+    </ul>
+  }
+
+  <ng-template #tarjeta let-p>
+    <article class="entrega" [class.camino]="p.estado === 'EN_CAMINO'">
+      <header>
+        <strong class="codigo">{{ p.codigoSeguimiento }}</strong>
+        <span class="hora">@if (p.horaSolicitada) { Para las {{ horaCorta(p.horaSolicitada) }} } @else { Entró {{ horaDe(p.creadoEn) }} }</span>
+      </header>
+
+      <p class="cobro" [class.pagado]="p.pagado">{{ cobro(p) }}</p>
+      @if (!p.pagado && p.vuelto) {
+        <p class="vuelto">Paga con {{ p.pagaCon | soles }}: lleva {{ p.vuelto | soles }} de vuelto</p>
+      }
+
+      <p class="cliente">{{ p.nombreCliente }} · {{ p.telefono }}</p>
+      <p class="direccion">{{ direccion(p) }}</p>
+      <p class="referencia">Ref.: {{ p.referencia }}</p>
+
+      <ul class="items">
+        @for (d of p.detalles; track d.id) {
+          <li>{{ d.cantidad }} x {{ d.nombreProducto }}</li>
+        }
+      </ul>
+
+      <div class="enlaces">
+        <a class="boton-mini" [href]="enlaceMapa(p)" target="_blank" rel="noopener">Mapa</a>
+        <a class="boton-mini" [href]="enlaceLlamar(p)">Llamar</a>
+        <a class="boton-mini" [href]="enlaceWhatsapp(p)" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+
+      <div class="acciones">
+        @if (p.estado === 'LISTO') {
+          <button type="button" class="boton grande" [disabled]="ocupado() === p.id" (click)="salir(p)">Salí</button>
+        } @else {
+          <button type="button" class="boton grande mostaza" [disabled]="ocupado() === p.id" (click)="entregado(p)">
+            {{ p.pagado ? 'Entregado' : 'Entregado y cobrado' }}
+          </button>
+          <button type="button" class="no-entregado" [disabled]="ocupado() === p.id" (click)="noEntregado(p)">No se pudo entregar</button>
+        }
+      </div>
+    </article>
+  </ng-template>
+</div>

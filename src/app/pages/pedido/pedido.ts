@@ -6,6 +6,9 @@ import { CarritoService, ItemCarrito } from '../../services/carrito.service';
 import { ZonaEntregaService } from '../../services/zona-entrega.service';
 import { PedidoService } from '../../services/pedido.service';
 import { AuthService } from '../../services/auth.service';
+import { SaborService } from '../../services/sabor.service';
+import { ToppingService } from '../../services/topping.service';
+import { OpcionService } from '../../services/opcion.service';
 import { NEGOCIO } from '../../shared/config';
 import { PedidoRequest, TipoComprobante, TipoEntrega } from '../../models/pedido';
 import { ZonaEntrega } from '../../models/zona-entrega';
@@ -25,6 +28,14 @@ export class Pedido implements OnInit {
   private pedidoService = inject(PedidoService);
   private router = inject(Router);
   protected auth = inject(AuthService);
+  private saborService = inject(SaborService);
+  private toppingService = inject(ToppingService);
+  private opcionService = inject(OpcionService);
+
+  // RF-08: lo que se agotó mientras el cliente armaba su pedido (ids de sabores, toppings y opciones agotados)
+  private saboresAgotados = signal<Set<number>>(new Set());
+  private toppingsAgotados = signal<Set<number>>(new Set());
+  private opcionesAgotadas = signal<Set<number>>(new Set());
 
   protected negocio = NEGOCIO;
 
@@ -38,6 +49,9 @@ export class Pedido implements OnInit {
     hora: [''],
     documento: [''], // DNI (boleta) o RUC (factura)
     razonSocial: ['', Validators.maxLength(120)],
+    pagaCon: [null as number | null], // delivery en efectivo: con cuánto paga (para el vuelto)
+    celularYape: [''], // Yape: celular asociado a su Yape
+    codigoYape: [''], // Yape: código de aprobación de 6 dígitos (vence en 2 minutos)
   });
   private valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
@@ -46,6 +60,13 @@ export class Pedido implements OnInit {
   protected programar = signal(false);
   protected comprobante = signal<TipoComprobante>('BOLETA');
   protected readonly montoBoletaConDni = MONTO_BOLETA_CON_DNI;
+
+  // Pago (RN-11): Yape ahora desde la web, o al recibir (recojo: en caja; delivery: efectivo al repartidor)
+  protected pagaConYape = signal(false);
+  // Modo prueba: la pasarela Yape está simulada en el backend; este código aprueba el pago
+  protected readonly codigoPrueba = '123456';
+  // El repartidor sale con el vuelto exacto, hasta este monto
+  protected readonly vueltoMaximo = 100;
 
   protected zonas = signal<ZonaEntrega[]>([]);
   protected intentoEnviar = signal(false);
@@ -56,9 +77,35 @@ export class Pedido implements OnInit {
   protected zona = computed(() => this.zonas().find((z) => z.id === Number(this.valores().zonaId)) ?? null);
   protected envio = computed(() => (this.esDelivery() ? (this.zona()?.costoEnvio ?? 0) : 0));
   protected totalEstimado = computed(() => this.carrito.subtotal() + this.envio());
+  // Cuánto falta para el pedido mínimo de delivery de la zona (0 si ya llega)
+  protected faltaParaMinimo = computed(() => {
+    const zona = this.zona();
+    if (!this.esDelivery() || !zona) return 0;
+    return Math.max(0, Number(zona.pedidoMinimo) - this.carrito.subtotal());
+  });
   protected esFactura = computed(() => this.comprobante() === 'FACTURA');
   // SUNAT: desde S/ 700 la boleta lleva DNI. Se usa el total sin descuento; el backend valida con el total final
   protected dniObligatorio = computed(() => !this.esFactura() && this.totalEstimado() >= MONTO_BOLETA_CON_DNI);
+
+  // Aviso antes de confirmar: qué tiene agotado cada producto del carrito
+  protected agotadosEnCarrito = computed(() => {
+    const avisos: { clave: string; texto: string }[] = [];
+    for (const item of this.carrito.items()) {
+      const nombres = [
+        ...item.sabores.filter((s) => this.saboresAgotados().has(s.id!)).map((s) => s.nombre),
+        ...item.toppings.filter((t) => this.toppingsAgotados().has(t.topping.id!)).map((t) => t.topping.nombre),
+        ...item.opciones.filter((o) => this.opcionesAgotadas().has(o.id)).map((o) => o.nombre),
+      ];
+      if (nombres.length) {
+        avisos.push({ clave: item.clave, texto: `${item.producto.nombre}: se agotó ${nombres.join(', ')}` });
+      }
+    }
+    return avisos;
+  });
+
+  protected agotadoDe(clave: string): string | null {
+    return this.agotadosEnCarrito().find((a) => a.clave === clave)?.texto ?? null;
+  }
 
   // RN-07: productos que no se pueden enviar por delivery
   protected noAptos = computed(() =>
@@ -84,6 +131,9 @@ export class Pedido implements OnInit {
   protected errores = computed(() => {
     const v = this.valores();
     const lista: string[] = [];
+    if (this.agotadosEnCarrito().length) {
+      lista.push('Algo de tu pedido se agotó: quita ese producto y vuelve a armarlo desde la carta.');
+    }
     if (!v.nombre || v.nombre.trim().length < 2) lista.push('Escribe tu nombre.');
     if (!/^9\d{8}$/.test(v.telefono ?? '')) lista.push('El celular debe tener 9 dígitos y empezar con 9.');
     if (this.esDelivery()) {
@@ -105,6 +155,19 @@ export class Pedido implements OnInit {
     } else if (!documento && this.dniObligatorio()) {
       lista.push(`Para boletas desde S/ ${MONTO_BOLETA_CON_DNI} escribe tu DNI.`);
     }
+    if (this.pagaConYape()) {
+      if (!/^9\d{8}$/.test((v.celularYape ?? '').trim())) lista.push('Escribe el celular de tu Yape (9 dígitos).');
+      if (!/^\d{6}$/.test((v.codigoYape ?? '').trim())) lista.push('Escribe el código de aprobación de Yape (6 dígitos).');
+      if (this.totalEstimado() > 500) lista.push('Yape permite hasta S/ 500 por compra en internet. Elige pagar al recibir.');
+    }
+    const pagaCon = v.pagaCon;
+    if (this.esDelivery() && !this.pagaConYape() && pagaCon !== null && pagaCon !== undefined
+        && String(pagaCon) !== '' && Number(pagaCon) < this.totalEstimado()) {
+      lista.push('El monto con el que pagas es menor que el total.');
+    } else if (this.esDelivery() && !this.pagaConYape() && pagaCon !== null && pagaCon !== undefined
+        && String(pagaCon) !== '' && Number(pagaCon) - this.totalEstimado() > this.vueltoMaximo) {
+      lista.push(`El repartidor lleva como máximo S/ ${this.vueltoMaximo} de vuelto. Indica un monto menor o paga con Yape.`);
+    }
     if (this.usaHora()) {
       const hora = v.hora ?? '';
       if (!hora) {
@@ -125,10 +188,27 @@ export class Pedido implements OnInit {
       this.form.patchValue({ nombre: sesion.nombre, telefono: sesion.username });
     }
     this.zonaService.listar(true).subscribe({ next: (z) => this.zonas.set(z), error: () => this.zonas.set([]) });
+    this.revisarAgotados();
     if (this.debeProgramar()) {
       this.programar.set(true);
       this.form.controls.hora.setValue(this.horaMinima()!);
     }
+  }
+
+  // Si algo se agotó desde que se agregó al carrito, se avisa antes de confirmar (el backend también lo rechaza)
+  protected revisarAgotados(): void {
+    this.saborService.listar().subscribe({
+      next: (lista) => this.saboresAgotados.set(new Set(lista.filter((s) => !s.disponible).map((s) => s.id!))),
+      error: () => undefined,
+    });
+    this.toppingService.listar().subscribe({
+      next: (lista) => this.toppingsAgotados.set(new Set(lista.filter((t) => !t.disponible).map((t) => t.id!))),
+      error: () => undefined,
+    });
+    this.opcionService.listarTodas().subscribe({
+      next: (lista) => this.opcionesAgotadas.set(new Set(lista.filter((o) => !o.disponible).map((o) => o.id))),
+      error: () => undefined,
+    });
   }
 
   protected invalido(campo: 'nombre' | 'telefono'): boolean {
@@ -142,6 +222,24 @@ export class Pedido implements OnInit {
       this.comprobante.set(tipo);
       this.form.controls.documento.setValue('');
     }
+  }
+
+  // Yape: el celular de Yape suele ser el mismo del pedido, se propone para no escribirlo dos veces
+  protected elegirYape(yape: boolean): void {
+    this.pagaConYape.set(yape);
+    if (yape) {
+      this.form.controls.pagaCon.setValue(null);
+      if (!this.form.controls.celularYape.value) {
+        this.form.controls.celularYape.setValue(this.form.controls.telefono.value);
+      }
+    } else {
+      this.form.controls.codigoYape.setValue('');
+    }
+  }
+
+  protected elegirEntrega(tipo: TipoEntrega): void {
+    this.tipoEntrega.set(tipo);
+    if (tipo === 'RECOJO') this.form.controls.pagaCon.setValue(null);
   }
 
   protected detalleItem(item: ItemCarrito): string {
@@ -163,6 +261,8 @@ export class Pedido implements OnInit {
     }
 
     const v = this.form.getRawValue();
+    const yape = this.pagaConYape();
+    const efectivoDelivery = this.esDelivery() && !yape;
     const pedido: PedidoRequest = {
       nombreCliente: v.nombre.trim(),
       telefono: v.telefono.trim(),
@@ -174,9 +274,19 @@ export class Pedido implements OnInit {
       tipoComprobante: this.comprobante(),
       documento: v.documento.trim() || null,
       razonSocial: this.esFactura() ? v.razonSocial.trim() : null,
+      // Recojo sin Yape: no se envía método, se paga en caja al recoger
+      metodoPago: yape ? 'YAPE' : efectivoDelivery ? 'EFECTIVO' : null,
+      pagaCon: efectivoDelivery && v.pagaCon !== null && String(v.pagaCon) !== '' ? Number(v.pagaCon) : null,
+      celularYape: yape ? v.celularYape.trim() : null,
+      codigoAprobacion: yape ? v.codigoYape.trim() : null,
       items: this.carrito.paraEnviar(),
     };
+    this.enviar(pedido);
+  }
 
+  // Con Yape, el backend cobra el total que él calcula (con la promoción) en el mismo momento.
+  // Si la pasarela rechaza el código, el pedido no se crea y se muestra el motivo
+  private enviar(pedido: PedidoRequest): void {
     this.enviando.set(true);
     this.pedidoService.registrar(pedido).subscribe({
       next: (creado) => {
@@ -186,6 +296,9 @@ export class Pedido implements OnInit {
       error: (err) => {
         this.errorServidor.set(mensajeDeError(err));
         this.enviando.set(false);
+        this.revisarAgotados();
+        // Un código de Yape no sirve dos veces: se pide uno nuevo
+        if (this.pagaConYape()) this.form.controls.codigoYape.setValue('');
       },
     });
   }

@@ -21,6 +21,9 @@
                   @if (esDelivery() && !item.producto.aptoDelivery) {
                     <p class="no-apto">Solo para recoger en tienda</p>
                   }
+                  @if (agotadoDe(item.clave); as aviso) {
+                    <p class="no-apto">{{ aviso }}. Quítalo y vuelve a armarlo.</p>
+                  }
                 </div>
                 <div class="cantidad" role="group" [attr.aria-label]="'Cantidad de ' + item.producto.nombre">
                   <button type="button" (click)="carrito.cambiarCantidad(item.clave, item.cantidad - 1)"
@@ -39,12 +42,12 @@
           <h2 id="titulo-entrega">¿Cómo lo recibes?</h2>
           <div class="opciones-entrega" role="radiogroup" aria-label="Forma de entrega">
             <button type="button" role="radio" [attr.aria-checked]="!esDelivery()" [class.activa]="!esDelivery()"
-              (click)="tipoEntrega.set('RECOJO')">
+              (click)="elegirEntrega('RECOJO')">
               <strong>Recojo en tienda</strong>
               <span>{{ negocio.direccion }}</span>
             </button>
             <button type="button" role="radio" [attr.aria-checked]="esDelivery()" [class.activa]="esDelivery()"
-              (click)="tipoEntrega.set('DELIVERY')">
+              (click)="elegirEntrega('DELIVERY')">
               <strong>Delivery</strong>
               <span>Costo según tu zona</span>
             </button>
@@ -61,7 +64,12 @@
                   }
                 </select>
                 @if (zona(); as z) {
-                  @if (z.pedidoMinimo > 0) { <span class="ayuda">Pedido mínimo {{ z.pedidoMinimo | soles }}</span> }
+                  @if (faltaParaMinimo() > 0) {
+                    <span class="falta-minimo">Te faltan {{ faltaParaMinimo() | soles }} para el pedido mínimo de delivery a {{ z.nombre }} ({{ z.pedidoMinimo | soles }}).
+                      <a routerLink="/" fragment="carta">Agregar algo más</a></span>
+                  } @else if (z.pedidoMinimo > 0) {
+                    <span class="ayuda">Pedido mínimo {{ z.pedidoMinimo | soles }}: ya lo cumples.</span>
+                  }
                 }
               </div>
               <div class="campo">
@@ -130,6 +138,50 @@
           <p class="ayuda-bloque">Te entregamos el comprobante junto con tu pedido.</p>
         </section>
 
+        <section class="bloque" aria-labelledby="titulo-pago">
+          <h2 id="titulo-pago">¿Cómo pagas?</h2>
+          <!-- Una sola pregunta, igual para recojo y delivery: ¿pagas ahora o al recibir? -->
+          <div class="opciones-entrega compacta" role="radiogroup" aria-label="Forma de pago">
+            <button type="button" role="radio" [attr.aria-checked]="pagaConYape()" [class.activa]="pagaConYape()"
+              (click)="elegirYape(true)">
+              <strong>Pagar ahora</strong>
+              <span>con Yape</span>
+            </button>
+            <button type="button" role="radio" [attr.aria-checked]="!pagaConYape()" [class.activa]="!pagaConYape()"
+              (click)="elegirYape(false)">
+              <strong>Pagar al recibir</strong>
+              <span>{{ esDelivery() ? 'en efectivo' : 'en caja: efectivo, Yape, Plin o tarjeta' }}</span>
+            </button>
+          </div>
+
+          @if (pagaConYape()) {
+            <p class="ayuda-bloque">
+              Abre tu app Yape, entra al menú y toca <strong>Código de aprobación</strong>. Cópialo aquí: vence en 2 minutos.
+              El pedido llega a la tienda ya pagado.
+            </p>
+            <div class="campos dos">
+              <div class="campo">
+                <label for="celularYape">Celular de tu Yape</label>
+                <input id="celularYape" type="tel" inputmode="numeric" maxlength="9" formControlName="celularYape" placeholder="987654321" />
+              </div>
+              <div class="campo">
+                <label for="codigoYape">Código de aprobación</label>
+                <input id="codigoYape" inputmode="numeric" maxlength="6" autocomplete="one-time-code" formControlName="codigoYape" placeholder="000000" />
+              </div>
+            </div>
+            <p class="modo-prueba">Modo prueba: el pago está simulado. Usa el código <strong>{{ codigoPrueba }}</strong> para aprobarlo
+              (111111 = código vencido, 222222 = código ya usado).</p>
+          } @else if (esDelivery()) {
+            <div class="campos">
+              <div class="campo">
+                <label for="pagaCon">¿Con cuánto pagas? (opcional)</label>
+                <input id="pagaCon" type="number" min="0" step="0.10" inputmode="decimal" formControlName="pagaCon" placeholder="100.00" />
+                <span class="ayuda">Así el repartidor lleva tu vuelto (hasta S/ {{ vueltoMaximo }}). Al recibir, el repartidor solo cobra en efectivo.</span>
+              </div>
+            </div>
+          }
+        </section>
+
         <section class="bloque" aria-labelledby="titulo-datos">
           <h2 id="titulo-datos">Tus datos</h2>
           @if (auth.esCliente()) {
@@ -167,12 +219,17 @@
           }
           <div class="total"><dt>Total estimado</dt><dd>{{ totalEstimado() | soles }}</dd></div>
         </dl>
+        @if (faltaParaMinimo() > 0) {
+          <p class="falta-minimo">Te faltan {{ faltaParaMinimo() | soles }} para el mínimo de delivery.</p>
+        }
         <p class="nota">
           Si tu pedido tiene una promoción, el descuento se aplica al confirmar.
-          @if (esDelivery()) {
-            Pagas al recibir: efectivo, Yape o Plin (tarjeta solo en tienda).
+          @if (pagaConYape()) {
+            Al confirmar se cobra con Yape el total final.
+          } @else if (esDelivery()) {
+            Pagas en efectivo al recibir.
           } @else {
-            Pagas al recoger: efectivo, Yape, Plin o tarjeta.
+            Pagas en caja al recoger.
           }
         </p>
 
@@ -189,7 +246,7 @@
         }
 
         <button type="submit" class="boton ancho" [disabled]="enviando()">
-          {{ enviando() ? 'Enviando…' : 'Confirmar pedido' }}
+          {{ enviando() ? 'Enviando…' : pagaConYape() ? 'Pagar con Yape y confirmar' : 'Confirmar pedido' }}
         </button>
       </aside>
     </form>

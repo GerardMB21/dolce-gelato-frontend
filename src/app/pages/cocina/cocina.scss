@@ -26,20 +26,6 @@
   }
 }
 
-.aviso-nuevo {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border-radius: var(--radio-s);
-  background: var(--mostaza-claro);
-  border-left: 4px solid var(--mostaza);
-  color: #5c4500;
-}
-
 .nota {
   color: var(--tinta-suave);
   font-size: 0.92rem;
@@ -49,182 +35,101 @@
   margin-bottom: 16px;
 }
 
-.tablero {
+// Comandas grandes para leer de lejos y tocar con la mano ocupada
+.comandas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(270px, 1fr));
-  gap: 16px;
-  overflow-x: auto;
-  padding-bottom: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
 }
 
-.columna {
+.comanda {
   display: grid;
   align-content: start;
   gap: 12px;
-  min-height: 300px;
-  padding: 14px;
+  padding: 18px;
   border-radius: var(--radio-m);
-  background: var(--petroleo-claro);
-
-  h2 {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 1.2rem;
-  }
-}
-
-.cuenta {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--petroleo-hondo);
-  color: var(--blanco);
-  font-family: var(--fuente-texto);
-  font-size: 0.85rem;
-}
-
-.pedido {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radio-s);
   background: var(--blanco);
-  border-left: 5px solid var(--petroleo);
-  box-shadow: 0 6px 18px -14px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--sombra);
 
-  &.delivery {
-    border-left-color: var(--mostaza);
-  }
-
-  &.nuevo {
-    box-shadow: 0 0 0 3px var(--mostaza), 0 6px 18px -14px rgba(0, 0, 0, 0.5);
-    animation: latido 1.2s ease-in-out 3;
-  }
-
-  .etiqueta {
-    justify-self: start;
+  &.nueva {
+    box-shadow: 0 0 0 4px var(--mostaza), var(--sombra);
   }
 
   header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
   }
 }
 
 .codigo {
   font-family: var(--fuente-titulo);
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   letter-spacing: 0.06em;
 }
 
-.hora,
-.entrega {
-  font-size: 0.85rem;
-  color: var(--tinta-suave);
-}
-
-.estimado,
-.comprobante {
-  font-size: 0.85rem;
-  color: var(--tinta-suave);
-}
-
-.estimado {
-  font-weight: 600;
+.destino {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--petroleo-claro);
   color: var(--petroleo-hondo);
-}
+  font-weight: 700;
 
-@keyframes latido {
-  50% {
-    transform: scale(1.02);
+  &.delivery {
+    background: var(--mostaza-claro);
+    color: #5c4500;
   }
 }
 
-.cliente {
-  font-weight: 600;
+.hora {
+  color: var(--tinta-suave);
 }
 
-.items {
+.platos {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
-  padding: 10px 0;
+  padding: 12px 0;
   list-style: none;
   border-block: 1px dashed var(--linea);
 
   li {
     display: grid;
-    font-size: 0.92rem;
+    gap: 2px;
+  }
+
+  strong {
+    font-size: 1.2rem;
   }
 
   span {
     color: var(--tinta-suave);
-    font-size: 0.85rem;
   }
 }
 
-.total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.cantidad {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  margin-right: 6px;
+  border-radius: 8px;
+  background: var(--petroleo-hondo);
+  color: var(--blanco);
   font-family: var(--fuente-titulo);
-  font-weight: 600;
-  font-size: 1.1rem;
 }
 
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  .boton {
-    flex: 1;
-    min-height: 42px;
-    padding: 0 14px;
-    font-size: 0.92rem;
-  }
-}
-
-.pago {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  color: var(--tinta-suave);
-
-  .boton-mini {
-    min-height: 30px;
-    padding: 0 10px;
-    font-size: 0.8rem;
-  }
-}
-
-.cancelar {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--fresa);
-  font-weight: 600;
+.otros {
   font-size: 0.88rem;
-  text-decoration: underline;
-  cursor: pointer;
+  color: var(--tinta-suave);
+}
+
+.listo {
+  min-height: 56px;
+  font-size: 1.2rem;
 }
 
 .vacio {
   color: var(--tinta-suave);
-  font-size: 0.92rem;
-}
-
-@media (max-width: 1100px) {
-  .tablero {
-    grid-template-columns: repeat(4, 280px);
-  }
 }

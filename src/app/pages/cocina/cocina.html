@@ -3,110 +3,56 @@
     <div>
       <h1>Cocina</h1>
       <p class="nota">
+        Hamburguesas, sándwiches y piqueos por preparar.
         @if (actualizado()) { Actualizado a las {{ actualizado() }}. } Se actualiza solo cada 15 segundos.
       </p>
     </div>
     <div class="botones-panel">
-      <button type="button" class="boton secundario" [class.sonido-activo]="sonidoActivo()" (click)="alternarSonido()"
-        [attr.aria-pressed]="sonidoActivo()">
-        {{ sonidoActivo() ? '🔔 Sonido activado' : '🔕 Activar sonido' }}
+      <button type="button" class="boton secundario" [class.sonido-activo]="sonido.activo()" (click)="sonido.alternar()"
+        [attr.aria-pressed]="sonido.activo()">
+        {{ sonido.activo() ? '🔔 Sonido activado' : '🔕 Activar sonido' }}
       </button>
-      <button type="button" class="boton secundario" (click)="cargarPedidos()" [disabled]="cargando()">
+      <button type="button" class="boton secundario" (click)="cargar()" [disabled]="cargando()">
         {{ cargando() ? 'Cargando…' : 'Recargar' }}
       </button>
     </div>
   </div>
 
-  @if (avisoNuevos()) {
-    <div class="aviso-nuevo" role="status">
-      <strong>{{ avisoNuevos() }}</strong>
-      <button type="button" class="boton-mini" (click)="marcarVisto()">Entendido</button>
-    </div>
-  }
-
   @if (error()) {
     <p class="alerta" role="alert">{{ error() }}</p>
   }
 
-  <div class="tablero">
-    @for (columna of columnas(); track columna.estado) {
-      <section class="columna" [attr.aria-label]="nombreEstado[columna.estado]">
-        <h2>
-          {{ nombreEstado[columna.estado] }}
-          <span class="cuenta">{{ columna.pedidos.length }}</span>
-        </h2>
+  <div class="comandas">
+    @for (p of pedidos(); track p.id) {
+      <article class="comanda" [class.nueva]="nuevos().has(p.id)">
+        <header>
+          <strong class="codigo">{{ p.codigoSeguimiento }}</strong>
+          <span class="destino" [class.delivery]="p.tipoEntrega === 'DELIVERY'">{{ destino(p) }}</span>
+        </header>
+        <p class="hora">
+          @if (p.horaSolicitada) { Para las {{ horaCorta(p.horaSolicitada) }} } @else { Entró {{ horaDe(p.creadoEn) }} }
+          · {{ p.nombreCliente }}
+        </p>
 
-        @for (p of columna.pedidos; track p.id) {
-          <article class="pedido" [class.delivery]="p.tipoEntrega === 'DELIVERY'" [class.nuevo]="nuevos().has(p.id)">
-            <header>
-              <strong class="codigo">{{ p.codigoSeguimiento }}</strong>
-              <span class="hora">
-                @if (p.horaSolicitada) { Para las {{ horaCorta(p.horaSolicitada) }} } @else { Pidió {{ horaDe(p.creadoEn) }} }
-              </span>
-            </header>
-            @if (nuevos().has(p.id)) { <span class="etiqueta mostaza">Nuevo</span> }
-            @if (!p.horaSolicitada && p.horaEstimada) {
-              <p class="estimado">{{ p.tipoEntrega === 'DELIVERY' ? 'Entregar aprox.' : 'Listo aprox.' }} {{ horaCorta(p.horaEstimada) }} ({{ p.minutosEstimados }} min)</p>
-            }
-
-            <p class="cliente">{{ p.nombreCliente }} · {{ p.telefono }}</p>
-            @if (p.tipoEntrega === 'DELIVERY') {
-              <p class="entrega">Delivery a {{ p.zona?.nombre }}: {{ p.direccion }} ({{ p.referencia }})</p>
-            } @else {
-              <p class="entrega">Recojo en tienda</p>
-            }
-
-            <p class="comprobante">{{ textoComprobante(p) }}</p>
-
-            <ul class="items">
-              @for (d of p.detalles; track d.id) {
-                <li>
-                  <strong>{{ d.cantidad }} x {{ d.nombreProducto }}</strong>
-                  @if (d.sabores) { <span>{{ d.sabores }}</span> }
-                  @if (d.toppings) { <span>{{ d.toppings }}</span> }
-                  @if (d.opciones) { <span>{{ d.opciones }}</span> }
-                </li>
-              }
-            </ul>
-
-            <div class="total">
-              <span>{{ p.total | soles }}</span>
-              @if (p.pagado) {
-                <span class="etiqueta">Pagado con {{ p.metodoPago }}</span>
-              } @else {
-                <span class="etiqueta alerta-etiqueta">Por cobrar</span>
-              }
-            </div>
-
-            <div class="acciones">
-              @for (siguiente of avances(p); track siguiente) {
-                <button type="button" class="boton" [class.mostaza]="siguiente === 'ENTREGADO'"
-                  [disabled]="ocupado() === p.id" (click)="avanzar(p, siguiente)">
-                  {{ textoBoton(siguiente) }}
-                </button>
-              }
-              @if (p.estado === 'LISTO' || p.estado === 'EN_CAMINO') {
-                <a class="boton-mini" [href]="enlaceAviso(p)" target="_blank" rel="noopener">Avisar por WhatsApp</a>
-              }
-            </div>
-
-            @if (!p.pagado) {
-              <div class="pago">
-                <span>Cobrar con:</span>
-                @for (m of metodosPara(p); track m) {
-                  <button type="button" class="boton-mini" [disabled]="ocupado() === p.id" (click)="cobrar(p, m)">{{ m }}</button>
-                }
-              </div>
-            }
-
-            @if (puedeCancelar(p)) {
-              <button type="button" class="cancelar" [disabled]="ocupado() === p.id" (click)="cancelar(p)">Cancelar pedido</button>
-            }
-          </article>
-        } @empty {
-          <p class="vacio">Sin pedidos.</p>
+        <ul class="platos">
+          @for (d of deCocina(p); track d.id) {
+            <li>
+              <strong><span class="cantidad">{{ d.cantidad }}</span> {{ d.nombreProducto }}</strong>
+              @if (d.opciones) { <span>{{ d.opciones }}</span> }
+              @if (d.toppings) { <span>{{ d.toppings }}</span> }
+            </li>
+          }
+        </ul>
+        @if (otrosProductos(p) > 0) {
+          <p class="otros">+ {{ otrosProductos(p) }} producto(s) de heladería que sirve atención</p>
         }
-      </section>
+
+        <button type="button" class="boton mostaza listo" [disabled]="ocupado() === p.id" (click)="listo(p)">
+          {{ ocupado() === p.id ? 'Guardando…' : 'Listo' }}
+        </button>
+      </article>
+    } @empty {
+      <p class="vacio">No hay nada por preparar. Los pedidos aparecen aquí cuando atención los acepta.</p>
     }
   </div>
 </div>

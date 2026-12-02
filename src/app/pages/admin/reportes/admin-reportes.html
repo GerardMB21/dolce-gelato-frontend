@@ -39,7 +39,11 @@
     <div class="cifra principal"><strong>{{ r.ventas | soles }}</strong><span>vendido</span></div>
     <div class="cifra"><strong>{{ r.pedidosEntregados }}</strong><span>pedidos entregados</span></div>
     <div class="cifra"><strong>{{ r.ticketPromedio | soles }}</strong><span>ticket promedio</span></div>
-    <div class="cifra"><strong>{{ r.pedidosRecojo }} / {{ r.pedidosDelivery }}</strong><span>recojo / delivery</span></div>
+    <div class="cifra"><strong>{{ r.pedidosLocal }} / {{ r.pedidosWeb }}</strong><span>mostrador / web</span></div>
+    <div class="cifra"><strong>{{ r.ventasLocal | soles }}</strong><span>vendido en mostrador</span></div>
+    <div class="cifra"><strong>{{ r.ventasWeb | soles }}</strong><span>vendido por la web</span></div>
+    <div class="cifra"><strong>{{ r.pedidosRecojo }} / {{ r.pedidosDelivery }}</strong><span>web: recojo / delivery</span></div>
+    <div class="cifra"><strong>{{ r.ventasEnLinea | soles }}</strong><span>pagado con Yape desde la web</span></div>
     <div class="cifra"><strong>{{ r.descuentos | soles }}</strong><span>descontado en promociones</span></div>
     <div class="cifra"><strong>{{ r.envios | soles }}</strong><span>cobrado por delivery</span></div>
     <div class="cifra"><strong>{{ r.pedidosCancelados }}</strong><span>cancelados</span></div>
@@ -81,6 +85,37 @@
             }
           </tbody>
         </table>
+      }
+    </section>
+  </div>
+
+  <div class="dos-columnas">
+    <section class="bloque">
+      <h3>Tiempos de atención</h3>
+      <p class="secundario-texto">Promedios medidos con el historial de estados ({{ r.tiempos.pedidosMedidos }} pedidos llegaron a listo).</p>
+      <div class="cifras compactas">
+        <div class="cifra"><strong>{{ minutos(r.tiempos.hastaListo) }}</strong><span>desde que entra hasta que está listo</span></div>
+        <div class="cifra"><strong>{{ minutos(r.tiempos.cocina) }}</strong><span>la cocina con las hamburguesas</span></div>
+        <div class="cifra"><strong>{{ minutos(r.tiempos.reparto) }}</strong><span>el repartidor hasta entregar</span></div>
+        <div class="cifra"><strong>{{ r.deliveriesPorRespaldo }}</strong><span>deliveries que marcó atención en lugar del repartidor</span></div>
+      </div>
+    </section>
+
+    <section class="bloque">
+      <h3>Pedidos por hora</h3>
+      @if (r.porHora.length === 0) {
+        <p class="vacio">Sin pedidos en este periodo.</p>
+      } @else {
+        <p class="secundario-texto">Sirve para decidir cuánto personal poner en cada turno.</p>
+        <ol class="barras">
+          @for (h of r.porHora; track h.hora) {
+            <li>
+              <span class="nombre">{{ h.hora }}:00</span>
+              <span class="barra"><span [style.width]="anchoHora(h.pedidos)"></span></span>
+              <span class="cantidad">{{ h.pedidos }}</span>
+            </li>
+          }
+        </ol>
       }
     </section>
   </div>
@@ -140,10 +175,10 @@
               <td><strong>{{ p.codigoSeguimiento }}</strong></td>
               <td class="nowrap">{{ fechaDe(p.creadoEn) }} {{ horaDe(p.creadoEn) }}</td>
               <td>{{ p.nombreCliente }}</td>
-              <td>{{ p.tipoEntrega === 'DELIVERY' ? 'Delivery' : 'Recojo' }}</td>
+              <td>{{ p.canal === 'LOCAL' ? 'Mostrador' : p.tipoEntrega === 'DELIVERY' ? 'Delivery' : 'Recojo' }}</td>
               <td><span class="etiqueta" [class.alerta-etiqueta]="p.estado === 'CANCELADO'"
                 [class.apagada]="p.estado === 'ENTREGADO'">{{ nombreEstado[p.estado] }}</span></td>
-              <td>{{ p.pagado ? p.metodoPago : '—' }}</td>
+              <td>{{ p.pagado ? (p.pagoEnLinea ? 'En línea' : p.metodoPago) : '—' }}</td>
               <td class="nowrap">{{ p.total | soles }}</td>
             </tr>
           } @empty {

@@ -1,0 +1,57 @@
+<div class="encabezado">
+  <div>
+    <h2>Cierres de turno</h2>
+    <p class="secundario-texto">Lo que registró el sistema frente a lo que contó atención al cambiar de turno.</p>
+  </div>
+  <button type="button" class="boton secundario" (click)="cargar()" [disabled]="cargando()">
+    {{ cargando() ? 'Cargando…' : 'Recargar' }}
+  </button>
+</div>
+
+<form class="rango" (submit)="$event.preventDefault(); aplicar(fDesde.value, fHasta.value)">
+  <div class="campo">
+    <label for="desde">Desde</label>
+    <input #fDesde id="desde" type="date" [value]="desde()" />
+  </div>
+  <div class="campo">
+    <label for="hasta">Hasta</label>
+    <input #fHasta id="hasta" type="date" [value]="hasta()" />
+  </div>
+  <button type="submit" class="boton">Ver cierres</button>
+</form>
+
+@if (error()) { <p class="alerta" role="alert">{{ error() }}</p> }
+
+<p class="secundario-texto">
+  {{ cierres().length }} cierre(s) · {{ conDiferencia() }} con diferencia ·
+  diferencia acumulada: {{ textoDiferencia(diferenciaTotal()) }}
+</p>
+
+<div class="tabla-contenedor">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Cuenta</th><th>Turno</th><th>Cobros</th>
+        <th>Efectivo (sistema / contado)</th><th>Yape y Plin</th><th>Tarjeta</th>
+        <th>Resultado</th><th>Por rendir</th><th>Observación</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of cierres(); track c.id) {
+        <tr [class.pendiente]="c.diferencia !== 0">
+          <td>{{ c.nombreUsuario }}</td>
+          <td class="nowrap">{{ fechaDe(c.cerradoEn) }} · {{ horaDe(c.desde) }} a {{ horaDe(c.cerradoEn) }}</td>
+          <td>{{ c.pedidos }}</td>
+          <td class="nowrap">{{ c.esperadoEfectivo | soles }} / {{ c.contadoEfectivo | soles }}</td>
+          <td class="nowrap">{{ c.esperadoYapePlin | soles }} / {{ c.contadoYapePlin | soles }}</td>
+          <td class="nowrap">{{ c.esperadoTarjeta | soles }} / {{ c.contadoTarjeta | soles }}</td>
+          <td class="nowrap"><strong [class.falta]="c.diferencia < 0">{{ textoDiferencia(c.diferencia) }}</strong></td>
+          <td>{{ c.pendientesPorRendir }}</td>
+          <td>{{ c.observacion ?? '—' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="9" class="vacio">No hay cierres en estas fechas.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

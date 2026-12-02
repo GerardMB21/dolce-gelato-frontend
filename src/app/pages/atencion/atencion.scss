@@ -1,0 +1,394 @@
+.pagina {
+  width: min(100% - 2 * var(--margen), 1440px);
+  padding-top: 32px;
+}
+
+.cabecera-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h1 {
+    font-size: clamp(2rem, 4vw, 2.8rem);
+  }
+}
+
+.botones-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  .sonido-activo {
+    background: var(--petroleo-claro);
+  }
+}
+
+.aviso-nuevo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radio-s);
+  background: var(--mostaza-claro);
+  border-left: 4px solid var(--mostaza);
+  color: #5c4500;
+}
+
+.nota {
+  color: var(--tinta-suave);
+  font-size: 0.92rem;
+}
+
+.alerta {
+  margin-bottom: 16px;
+}
+
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(270px, 1fr));
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.columna {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 300px;
+  padding: 14px;
+  border-radius: var(--radio-m);
+  background: var(--petroleo-claro);
+
+  h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.2rem;
+  }
+}
+
+.cuenta {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--petroleo-hondo);
+  color: var(--blanco);
+  font-family: var(--fuente-texto);
+  font-size: 0.85rem;
+}
+
+.pedido {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radio-s);
+  background: var(--blanco);
+  border-left: 5px solid var(--petroleo);
+  box-shadow: 0 6px 18px -14px rgba(0, 0, 0, 0.5);
+
+  &.delivery {
+    border-left-color: var(--mostaza);
+  }
+
+  &.local {
+    border-left-color: var(--petroleo-hondo);
+  }
+
+  &.nuevo {
+    box-shadow: 0 0 0 3px var(--mostaza), 0 6px 18px -14px rgba(0, 0, 0, 0.5);
+    animation: latido 1.2s ease-in-out 3;
+  }
+
+  .etiqueta {
+    justify-self: start;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+}
+
+.codigo {
+  font-family: var(--fuente-titulo);
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+}
+
+.hora,
+.entrega {
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.estimado,
+.comprobante {
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.estimado {
+  font-weight: 600;
+  color: var(--petroleo-hondo);
+}
+
+@keyframes latido {
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+.cliente {
+  font-weight: 600;
+}
+
+.items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0;
+  list-style: none;
+  border-block: 1px dashed var(--linea);
+
+  li {
+    display: grid;
+    font-size: 0.92rem;
+  }
+
+  span {
+    color: var(--tinta-suave);
+    font-size: 0.85rem;
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--fuente-titulo);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .boton {
+    flex: 1;
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 0.92rem;
+  }
+}
+
+.pago {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+
+  .boton-mini {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+  }
+}
+
+.cancelar {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fresa);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vacio {
+  color: var(--tinta-suave);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 1100px) {
+  .tablero {
+    grid-template-columns: repeat(4, 280px);
+  }
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .cocina-pendiente {
+    background: var(--fresa-claro);
+    color: var(--fresa);
+  }
+
+  .cocina-lista {
+    background: var(--petroleo-claro);
+    color: var(--petroleo-hondo);
+  }
+}
+
+.de-cocina {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--mostaza-claro);
+  color: #5c4500;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.vuelto {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--petroleo-hondo);
+}
+
+.espera-cocina {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: var(--radio-s);
+  background: var(--mostaza-claro);
+  color: #5c4500;
+  font-size: 0.85rem;
+
+  .boton-mini {
+    justify-self: start;
+  }
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .boton-mini {
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+  }
+}
+
+.linea-tiempo {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 10px 10px 28px;
+  border-radius: var(--radio-s);
+  background: var(--nube);
+  font-size: 0.82rem;
+
+  span {
+    color: var(--tinta-suave);
+  }
+}
+
+.por-cobrar {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radio-m);
+  background: var(--mostaza-claro);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.15rem;
+  }
+}
+
+.fila-cobro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px dashed rgba(0, 0, 0, 0.12);
+}
+
+// ===== Pago amarrado a la entrega =====
+.aviso-vuelto {
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: #fff4d6;
+  font-weight: 600;
+}
+
+.por-cobrar-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.pagado-etiqueta {
+  background: #e3f4e6;
+  color: #1f6b33;
+}
+
+.cobrar-entregar,
+.de-reparto,
+.respaldo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.cobrar-entregar {
+  padding: 0.6rem;
+  border-radius: 10px;
+  background: #fff4d6;
+
+  span {
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .metodos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+}
+
+.de-reparto {
+  justify-content: space-between;
+  color: #555;
+}
+
+.vuelto-llevar {
+  display: block;
+  margin-top: 4px;
+  color: #8a5a00;
+}

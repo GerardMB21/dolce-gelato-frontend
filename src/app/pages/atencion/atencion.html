@@ -1,0 +1,195 @@
+<div class="contenedor pagina">
+  <div class="cabecera-panel">
+    <div>
+      <h1>Atención</h1>
+      <p class="nota">
+        @if (actualizado()) { Actualizado a las {{ actualizado() }}. } Se actualiza solo cada 15 segundos.
+      </p>
+    </div>
+    <div class="botones-panel">
+      <a class="boton" routerLink="/atencion/venta">Venta en mostrador</a>
+      <a class="boton secundario" routerLink="/atencion/cierre">Cerrar turno</a>
+      <button type="button" class="boton secundario" [class.sonido-activo]="sonido.activo()" (click)="sonido.alternar()"
+        [attr.aria-pressed]="sonido.activo()">
+        {{ sonido.activo() ? '🔔 Sonido activado' : '🔕 Activar sonido' }}
+      </button>
+      <button type="button" class="boton secundario" (click)="cargarPedidos()" [disabled]="cargando()">
+        {{ cargando() ? 'Cargando…' : 'Recargar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (avisoNuevos()) {
+    <div class="aviso-nuevo" role="status">
+      <strong>{{ avisoNuevos() }}</strong>
+      <button type="button" class="boton-mini" (click)="marcarVisto()">Entendido</button>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="alerta" role="alert">{{ error() }}</p>
+  }
+
+  @if (aviso()) {
+    <p class="aviso-vuelto" role="status">{{ aviso() }}</p>
+  }
+
+  @if (porRecibir().length > 0) {
+    <section class="por-cobrar" aria-label="Efectivo por recibir del repartidor">
+      <div class="por-cobrar-cabecera">
+        <div>
+          <h2>Efectivo por recibir del repartidor <span class="cuenta">{{ porRecibir().length }}</span></h2>
+          <p class="nota">Ya los entregó y cobró. Cuando te dé la plata, cuéntala y pulsa «Recibí»: entra a tu caja.</p>
+        </div>
+        @if (porRecibir().length > 1) {
+          <button type="button" class="boton" (click)="recibirTodo()">Recibí todo · {{ totalPorRecibir() | soles }}</button>
+        }
+      </div>
+      @for (p of porRecibir(); track p.id) {
+        <div class="fila-cobro">
+          <span><strong>{{ p.codigoSeguimiento }}</strong> · {{ p.nombreCliente }}
+            @if (p.repartidorNombre) { · {{ p.repartidorNombre }} }</span>
+          <button type="button" class="boton-mini" [disabled]="ocupado() === p.id" (click)="recibir(p)">
+            Recibí {{ p.total | soles }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+
+  <div class="tablero">
+    @for (columna of columnas(); track columna.estado) {
+      <section class="columna" [attr.aria-label]="nombreEstado[columna.estado]">
+        <h2>
+          {{ nombreEstado[columna.estado] }}
+          <span class="cuenta">{{ columna.pedidos.length }}</span>
+        </h2>
+
+        @for (p of columna.pedidos; track p.id) {
+          <article class="pedido" [class.delivery]="p.tipoEntrega === 'DELIVERY'" [class.local]="p.canal === 'LOCAL'"
+            [class.nuevo]="nuevos().has(p.id)">
+            <header>
+              <strong class="codigo">{{ p.codigoSeguimiento }}</strong>
+              <span class="hora">
+                @if (p.horaSolicitada) { Para las {{ horaCorta(p.horaSolicitada) }} } @else { Entró {{ horaDe(p.creadoEn) }} }
+              </span>
+            </header>
+            <div class="etiquetas">
+              @if (nuevos().has(p.id)) { <span class="etiqueta mostaza">Nuevo</span> }
+              <span class="etiqueta">{{ p.canal === 'LOCAL' ? 'Mostrador' : 'Web' }}</span>
+              @if (p.llevaCocina) {
+                <span class="etiqueta" [class.cocina-lista]="p.cocinaLista" [class.cocina-pendiente]="!p.cocinaLista">
+                  {{ p.cocinaLista ? 'Cocina: listo' : 'Lleva cocina' }}
+                </span>
+              }
+            </div>
+            @if (!p.horaSolicitada && p.horaEstimada) {
+              <p class="estimado">{{ p.tipoEntrega === 'DELIVERY' ? 'Entregar aprox.' : 'Listo aprox.' }} {{ horaCorta(p.horaEstimada) }} ({{ p.minutosEstimados }} min)</p>
+            }
+
+            <p class="cliente">{{ p.nombreCliente }}@if (p.telefono) { · {{ p.telefono }} }</p>
+            @if (p.tipoEntrega === 'DELIVERY') {
+              <p class="entrega">Delivery a {{ p.zona?.nombre }}: {{ p.direccion }} ({{ p.referencia }})</p>
+            } @else if (p.canal !== 'LOCAL') {
+              <p class="entrega">Recojo en tienda</p>
+            }
+
+            <p class="comprobante">{{ textoComprobante(p) }}</p>
+
+            <ul class="items">
+              @for (d of p.detalles; track d.id) {
+                <li>
+                  <strong>{{ d.cantidad }} x {{ d.nombreProducto }} @if (d.cocina) { <small class="de-cocina">cocina</small> }</strong>
+                  @if (d.sabores) { <span>{{ d.sabores }}</span> }
+                  @if (d.toppings) { <span>{{ d.toppings }}</span> }
+                  @if (d.opciones) { <span>{{ d.opciones }}</span> }
+                </li>
+              }
+            </ul>
+
+            <div class="total">
+              <span>{{ p.total | soles }}</span>
+              <span class="etiqueta" [class.pagado-etiqueta]="p.pagado && !p.porRendir" [class.alerta-etiqueta]="!p.pagado">{{ textoPago(p) }}</span>
+            </div>
+            @if (!p.pagado && p.vuelto) {
+              <p class="vuelto">Paga con {{ p.pagaCon | soles }}: el repartidor lleva {{ p.vuelto | soles }} de vuelto</p>
+            }
+
+            @if (esperaCocina(p)) {
+              <p class="espera-cocina">Esperando a la cocina: la marca el cocinero desde su pantalla.</p>
+            }
+
+            <div class="acciones">
+              @for (siguiente of avances(p); track siguiente) {
+                @if (siguiente === 'ENTREGADO') {
+                  <button type="button" class="boton mostaza" [disabled]="ocupado() === p.id" (click)="entregar(p)">Entregar (ya pagado)</button>
+                } @else {
+                  <button type="button" class="boton" [disabled]="ocupado() === p.id" (click)="avanzar(p, siguiente)">
+                    {{ textoBoton(siguiente) }}
+                  </button>
+                }
+              }
+            </div>
+
+            @if (cobraAlEntregar(p)) {
+              <div class="cobrar-entregar">
+                <span>Cobrar y entregar ({{ p.total | soles }}):</span>
+                <div class="metodos">
+                  @for (m of metodos; track m) {
+                    <button type="button" class="boton-mini" [disabled]="ocupado() === p.id" (click)="cobrarYEntregar(p, m)">{{ nombreMetodo[m] }}</button>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (esDeReparto(p)) {
+              <div class="de-reparto">
+                <span>{{ p.estado === 'LISTO' ? 'Esperando que el repartidor lo recoja.' : 'En camino: el repartidor marca la entrega.' }}
+                  @if (p.repartidorNombre) { ({{ p.repartidorNombre }}) }
+                  @if (p.estado === 'LISTO' && !p.pagado && p.vuelto) { <strong class="vuelto-llevar">Dale {{ p.vuelto | soles }} de sencillo para el vuelto.</strong> }</span>
+                <button type="button" class="boton-mini" (click)="alternarRespaldo(p)" [attr.aria-expanded]="respaldoAbierto() === p.id">
+                  {{ respaldoAbierto() === p.id ? 'Ocultar' : 'Marcar por él' }}
+                </button>
+              </div>
+              @if (respaldoAbierto() === p.id) {
+                <div class="respaldo">
+                  @if (p.estado === 'LISTO') {
+                    <button type="button" class="boton-mini" [disabled]="ocupado() === p.id" (click)="salioRespaldo(p)">Salió</button>
+                  } @else {
+                    <button type="button" class="boton-mini" [disabled]="ocupado() === p.id" (click)="entregadoRespaldo(p)">Entregado</button>
+                    <button type="button" class="boton-mini" [disabled]="ocupado() === p.id" (click)="noEntregadoRespaldo(p)">No se pudo entregar</button>
+                  }
+                </div>
+              }
+            }
+
+            <div class="enlaces">
+              @if (p.telefono && (p.estado === 'LISTO' || p.estado === 'EN_CAMINO')) {
+                <a class="boton-mini" [href]="enlaceAviso(p)" target="_blank" rel="noopener">Avisar al cliente</a>
+              }
+              <button type="button" class="boton-mini" (click)="verHistorial(p)" [attr.aria-expanded]="historialAbierto() === p.id">
+                {{ historialAbierto() === p.id ? 'Ocultar historial' : 'Historial' }}
+              </button>
+            </div>
+
+            @if (historialAbierto() === p.id) {
+              <ol class="linea-tiempo">
+                @for (h of historial(); track h.id) {
+                  <li><strong>{{ horaDe(h.fecha) }}</strong> {{ h.descripcion }} <span>· {{ h.realizadoPor }}</span></li>
+                } @empty {
+                  <li>Cargando…</li>
+                }
+              </ol>
+            }
+
+            @if (puedeCancelar(p) && p.estado !== 'EN_CAMINO') {
+              <button type="button" class="cancelar" [disabled]="ocupado() === p.id" (click)="cancelar(p)">Cancelar pedido</button>
+            }
+          </article>
+        } @empty {
+          <p class="vacio">Sin pedidos.</p>
+        }
+      </section>
+    }
+  </div>
+</div>

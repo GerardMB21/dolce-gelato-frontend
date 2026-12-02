@@ -1,0 +1,117 @@
+<div class="contenedor pagina">
+  <div class="cabecera-panel">
+    <div>
+      <h1>Venta en mostrador</h1>
+      <p class="nota">Para el cliente que está en el local. Se cobra al momento; si lleva hamburguesas, pasa a la cocina.</p>
+    </div>
+    <a class="boton secundario" routerLink="/atencion">Volver a pedidos</a>
+  </div>
+
+  @if (ultimaVenta(); as venta) {
+    <div class="venta-ok" role="status">
+      <strong>Venta {{ venta.codigoSeguimiento }} registrada: {{ venta.total | soles }} con {{ venta.metodoPago }}.</strong>
+      @if (venta.vuelto) { <span>Vuelto: {{ venta.vuelto | soles }}.</span> }
+      @if (venta.promocion) { <span>Se aplicó la promoción {{ venta.promocion.titulo }}.</span> }
+      <span>{{ venta.estado === 'ENTREGADO' ? 'Entregada al momento.' : 'Pasó a la cocina.' }}</span>
+      <button type="button" class="boton-mini" (click)="ultimaVenta.set(null)">Nueva venta</button>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="alerta" role="alert">{{ error() }}</p>
+  }
+
+  <div class="rejilla">
+    <section class="carta" aria-label="Carta">
+      <div class="lineas" role="tablist">
+        <button type="button" role="tab" [class.activa]="linea() === 'GELATO'" [attr.aria-selected]="linea() === 'GELATO'"
+          (click)="linea.set('GELATO')">Dolce Gelato</button>
+        <button type="button" role="tab" [class.activa]="linea() === 'BURGER'" [attr.aria-selected]="linea() === 'BURGER'"
+          (click)="linea.set('BURGER')">Dolce Burger</button>
+      </div>
+
+      @if (cargando()) {
+        <p class="nota">Cargando la carta…</p>
+      }
+      @for (g of grupos(); track g.categoria) {
+        <h2>{{ g.categoria }}</h2>
+        <div class="productos">
+          @for (p of g.productos; track p.id) {
+            <button type="button" class="producto" [disabled]="!p.disponibleAhora" (click)="productoArmando.set(p)">
+              <span class="nombre">{{ p.nombre }}</span>
+              <span class="precio">{{ p.precio | soles }}</span>
+              @if (!p.disponibleAhora) { <span class="fuera">Fuera de horario</span> }
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="cuenta" aria-label="Venta actual">
+      <h2>Venta actual</h2>
+      <ul class="items">
+        @for (item of carrito.items(); track item.clave) {
+          <li>
+            <div>
+              <strong>{{ item.cantidad }} x {{ item.producto.nombre }}</strong>
+              @if (detalleItem(item)) { <span>{{ detalleItem(item) }}</span> }
+            </div>
+            <span>{{ item.precioUnitario * item.cantidad | soles }}</span>
+            <button type="button" class="quitar" (click)="carrito.quitar(item.clave)" [attr.aria-label]="'Quitar ' + item.producto.nombre">×</button>
+          </li>
+        } @empty {
+          <li class="vacio">Toca un producto de la carta para agregarlo.</li>
+        }
+      </ul>
+      <p class="subtotal"><span>Subtotal</span><strong>{{ carrito.subtotal() | soles }}</strong></p>
+      <p class="nota">Las promociones se aplican al cobrar, incluidas las de solo en tienda.</p>
+
+      <fieldset class="metodos">
+        <legend>Método de pago</legend>
+        @for (m of metodos; track m) {
+          <button type="button" [class.activa]="metodo() === m" [attr.aria-pressed]="metodo() === m" (click)="cambiarMetodo(m)">{{ m }}</button>
+        }
+      </fieldset>
+
+      @if (metodo() === 'EFECTIVO') {
+        <div class="campo">
+          <label for="pagaCon">Paga con (opcional)</label>
+          <input id="pagaCon" type="number" min="0" step="0.10" [ngModel]="pagaCon()" (ngModelChange)="pagaCon.set($event)" placeholder="50.00" />
+          @if (vueltoEstimado() !== null && vueltoEstimado()! >= 0) {
+            <span class="ayuda">Vuelto aprox.: {{ vueltoEstimado() | soles }}</span>
+          }
+        </div>
+      }
+
+      <div class="campo">
+        <label for="nombre">Nombre del cliente (opcional)</label>
+        <input id="nombre" maxlength="80" [ngModel]="nombreCliente()" (ngModelChange)="nombreCliente.set($event)" placeholder="Cliente en tienda" />
+      </div>
+
+      <fieldset class="metodos">
+        <legend>Comprobante</legend>
+        <button type="button" [class.activa]="comprobante() === 'BOLETA'" (click)="comprobante.set('BOLETA'); documento.set('')">Boleta</button>
+        <button type="button" [class.activa]="comprobante() === 'FACTURA'" (click)="comprobante.set('FACTURA'); documento.set('')">Factura</button>
+      </fieldset>
+      <div class="campo">
+        <label for="documento">{{ comprobante() === 'FACTURA' ? 'RUC' : 'DNI (opcional)' }}</label>
+        <input id="documento" inputmode="numeric" [attr.maxlength]="comprobante() === 'FACTURA' ? 11 : 8"
+          [ngModel]="documento()" (ngModelChange)="documento.set($event)" />
+      </div>
+      @if (comprobante() === 'FACTURA') {
+        <div class="campo">
+          <label for="razon">Razón social</label>
+          <input id="razon" maxlength="120" [ngModel]="razonSocial()" (ngModelChange)="razonSocial.set($event)" />
+        </div>
+      }
+
+      <button type="button" class="boton ancho" [disabled]="enviando() || carrito.items().length === 0" (click)="cobrar()">
+        {{ enviando() ? 'Registrando…' : 'Cobrar y registrar venta' }}
+      </button>
+    </aside>
+  </div>
+</div>
+
+@if (productoArmando(); as producto) {
+  <app-armar-producto [producto]="producto" (cerrar)="productoArmando.set(null)" />
+}
