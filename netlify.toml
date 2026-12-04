@@ -5,10 +5,10 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# Proxy a la API: reemplaza TU-BACKEND.com por la URL pública (HTTPS) del backend
+# Proxy a la API del backend en Render
 [[redirects]]
   from = "/api/*"
-  to = "https://TU-BACKEND.com/api/:splat"
+  to = "https://dolce-gelato-backend.onrender.com/api/:splat"
   status = 200
   force = true
 
