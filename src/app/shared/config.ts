@@ -1,6 +1,7 @@
 // Datos generales del sistema y del negocio
 
-export const API_URL = 'http://localhost:8080/api';
+// Ruta relativa: en local la reenvía proxy.conf.json y en Netlify, netlify.toml
+export const API_URL = '/api';
 
 export const NEGOCIO = {
   direccion: 'Jr. Huiracocha 1505, Jesús María',
