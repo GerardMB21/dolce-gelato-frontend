@@ -21,6 +21,8 @@ ng serve
 
 Abrir `http://localhost:4200`.
 
+Para publicar en Netlify, ver [DESPLIEGUE.md](DESPLIEGUE.md).
+
 ## Usuarios de prueba
 
 | Usuario | Contraseña | Rol | Entra a |
